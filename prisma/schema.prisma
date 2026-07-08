@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  admin
+  commandant
+  officier
+  operateur
+  recrue
+}
+
+enum Specialty {
+  assaut
+  sniper
+  medic
+  radio
+  support
+  reco
+  leader
+  breacher
+  pilote
+}
+
+enum MemberStatus {
+  disponible
+  absent
+  en_mission
+}
+
+enum MissionStatus {
+  brouillon
+  planifiee
+  en_cours
+  terminee
+}
+
+enum Difficulty {
+  facile
+  moyen
+  difficile
+  extreme
+}
+
+enum ScenarioType {
+  infiltration
+  assaut
+  reconnaissance
+  extraction
+  defense
+  convoi
+  hostage_rescue
+  sabotage
+}
+
+enum ScenarioStatus {
+  brouillon
+  publie
+  archive
+}
+
+enum EventType {
+  entrainement
+  mission
+  rp
+  reunion
+}
+
+model User {
+  id             String    @id @default(cuid())
+  callsign       String    @unique
+  email          String    @unique
+  passwordHash   String
+  role           Role      @default(recrue)
+  squad          String    @default("Alpha")
+  specialty      Specialty @default(assaut)
+  status         MemberStatus @default(disponible)
+  missionsPlayed Int       @default(0)
+  hoursTrained   Int       @default(0)
+  bio            String?
+  createdAt      DateTime  @default(now())
+
+  scenarios      Scenario[]
+  confirmations  MissionConfirmation[]
+}
+
+model Mission {
+  id                  String        @id @default(cuid())
+  slug                String        @unique
+  name                String
+  dateTime            DateTime
+  zone                String
+  mainObjective       String
+  secondaryObjectives String[]
+  squadsAssigned      String[]
+  engagementRules     String[]
+  recommendedGear     String[]
+  difficulty          Difficulty
+  status              MissionStatus @default(planifiee)
+  coverArt            String
+  summary             String
+  context             String        @db.Text
+  commandBriefing     String        @db.Text
+  roles               Json
+  timeline            Json
+  documents           Json
+  totalSlots          Int           @default(0)
+  createdAt           DateTime      @default(now())
+
+  confirmations       MissionConfirmation[]
+}
+
+model MissionConfirmation {
+  id          String   @id @default(cuid())
+  userId      String
+  missionId   String
+  confirmedAt DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mission     Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId])
+}
+
+model Scenario {
+  id                  String         @id @default(cuid())
+  name                String
+  type                ScenarioType
+  map                 String
+  recommendedPlayers  String
+  estimatedDuration   String
+  difficulty          Difficulty
+  context             String         @db.Text
+  mainObjectives      String[]
+  secondaryObjectives String[]
+  factions            String[]
+  specialRules        String         @db.Text
+  recommendedGear     String         @db.Text
+  commandNotes        String         @db.Text
+  coverArt            String
+  status              ScenarioStatus @default(brouillon)
+  createdAt           DateTime       @default(now())
+
+  createdById         String?
+  createdBy           User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdByCallsign   String
+}
+
+model OperationalEvent {
+  id          String    @id @default(cuid())
+  title       String
+  type        EventType
+  date        DateTime  @db.Date
+  time        String
+  description String
+}
