@@ -16,8 +16,15 @@ async function main() {
   await prisma.operationalEvent.deleteMany();
   await prisma.user.deleteMany();
 
+  const MEMORABLE_EMAILS: Record<string, string> = {
+    "VIPER-1": "commandant@teamx.mil",
+    "ROOKIE-7": "recrue@teamx.mil",
+  };
+
   for (const member of MEMBERS) {
-    const email = `${member.callsign.toLowerCase().replace(/[^a-z0-9]/g, "")}@teamx.mil`;
+    const email =
+      MEMORABLE_EMAILS[member.callsign] ??
+      `${member.callsign.toLowerCase().replace(/[^a-z0-9]/g, "")}@teamx.mil`;
     await prisma.user.create({
       data: {
         callsign: member.callsign,
