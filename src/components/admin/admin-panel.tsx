@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Ban, ShieldCheck, Check, X, Crown } from "lucide-react";
+import { Ban, ShieldCheck, Check, X, Crown, MoreVertical, KeyRound, Copy } from "lucide-react";
 import {
   updateMemberRole,
   setMemberBan,
+  resetMemberPassword,
   reviewRoleRequest,
   reviewApplication,
 } from "@/lib/actions/admin-actions";
@@ -22,6 +23,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
 
 interface Member {
@@ -75,6 +89,19 @@ export function AdminPanel({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [resetResult, setResetResult] = useState<{ callsign: string; password: string } | null>(null);
+
+  function handleResetPassword(userId: string, callsign: string) {
+    startTransition(async () => {
+      try {
+        const tempPassword = await resetMemberPassword(userId);
+        setResetResult({ callsign, password: tempPassword });
+        router.refresh();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Action refusée.");
+      }
+    });
+  }
 
   function handleRoleChange(userId: string, role: Role) {
     startTransition(async () => {
@@ -209,15 +236,26 @@ export function AdminPanel({
                             ) : isProtected ? (
                               <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Protégé</span>
                             ) : (
-                              <Button
-                                size="sm"
-                                variant={m.banned ? "outline" : "destructive"}
-                                disabled={pending}
-                                onClick={() => handleBanToggle(m.id, !m.banned)}
-                              >
-                                {m.banned ? <ShieldCheck className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                                {m.banned ? "Débannir" : "Bannir"}
-                              </Button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button size="sm" variant="outline" disabled={pending}>
+                                    <MoreVertical className="h-3.5 w-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem onClick={() => handleResetPassword(m.id, m.callsign)}>
+                                    <KeyRound className="mr-2 h-4 w-4" /> Réinitialiser le mot de passe
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleBanToggle(m.id, !m.banned)}>
+                                    {m.banned ? (
+                                      <ShieldCheck className="mr-2 h-4 w-4" />
+                                    ) : (
+                                      <Ban className="mr-2 h-4 w-4" />
+                                    )}
+                                    {m.banned ? "Débannir" : "Bannir"}
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             )}
                           </td>
                         </tr>
@@ -304,6 +342,35 @@ export function AdminPanel({
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!resetResult} onOpenChange={(open) => !open && setResetResult(null)}>
+        <DialogContent>
+          {resetResult && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Mot de passe réinitialisé</DialogTitle>
+                <DialogDescription>
+                  Communiquez ce mot de passe temporaire à {resetResult.callsign} par un canal sûr
+                  (Discord, en direct...). Il ne sera plus affiché ensuite.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center justify-between gap-3 border border-olive-400/30 bg-black/40 px-4 py-3">
+                <code className="font-mono text-lg tracking-wider text-olive-300">{resetResult.password}</code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    navigator.clipboard.writeText(resetResult.password);
+                    toast.success("Copié dans le presse-papier");
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copier
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
