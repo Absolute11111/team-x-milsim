@@ -13,6 +13,8 @@ import {
   LogOut,
   Shield,
   Bell,
+  Settings,
+  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/types";
@@ -25,6 +27,7 @@ const NAV = [
   { href: "/roster", label: "Effectifs", icon: Users },
   { href: "/calendar", label: "Calendrier", icon: CalendarDays },
   { href: "/recruitment", label: "Recrutement", icon: UserPlus },
+  { href: "/dashboard/settings", label: "Réglages", icon: Settings },
 ];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -75,6 +78,20 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
+          {user.role === "admin" && (
+            <Link
+              href="/dashboard/admin"
+              className={cn(
+                "flex items-center gap-3 rounded-sm px-3 py-2.5 font-mono text-xs uppercase tracking-widest transition-colors",
+                pathname === "/dashboard/admin"
+                  ? "bg-amber/15 text-amber shadow-[inset_0_0_0_1px_rgba(224,164,88,0.35)]"
+                  : "text-amber/70 hover:bg-amber/10 hover:text-amber"
+              )}
+            >
+              <ShieldAlert className="h-4 w-4" />
+              Administration
+            </Link>
+          )}
         </nav>
 
         <div className="border-t border-white/10 p-4">

@@ -10,8 +10,13 @@ export const authConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user;
-      const isProtected = request.nextUrl.pathname.startsWith("/dashboard");
-      if (isProtected) return isLoggedIn;
+      const pathname = request.nextUrl.pathname;
+      if (pathname.startsWith("/dashboard/admin")) {
+        return isLoggedIn && auth?.user?.role === "admin";
+      }
+      if (pathname.startsWith("/dashboard")) {
+        return isLoggedIn;
+      }
       return true;
     },
     jwt({ token, user }) {
@@ -21,6 +26,7 @@ export const authConfig = {
         token.role = user.role;
         token.squad = user.squad;
         token.specialty = user.specialty;
+        token.isSuperAdmin = user.isSuperAdmin;
       }
       return token;
     },
@@ -31,6 +37,7 @@ export const authConfig = {
         session.user.role = token.role as string;
         session.user.squad = token.squad as string;
         session.user.specialty = token.specialty as string;
+        session.user.isSuperAdmin = !!token.isSuperAdmin;
       }
       return session;
     },

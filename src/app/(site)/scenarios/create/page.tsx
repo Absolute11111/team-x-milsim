@@ -39,7 +39,7 @@ const COVER_ARTS: { label: string; value: CoverArt }[] = [
 
 export default function CreateScenarioPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
 
   const [name, setName] = useState("");
   const [type, setType] = useState<ScenarioType>("infiltration");
@@ -55,6 +55,31 @@ export default function CreateScenarioPage() {
   const [recommendedGear, setRecommendedGear] = useState("");
   const [commandNotes, setCommandNotes] = useState("");
   const [coverArt, setCoverArt] = useState<CoverArt>(COVER_ARTS[0].value);
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background pt-32">
+        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Vérification des accréditations...
+        </p>
+      </div>
+    );
+  }
+
+  if (session?.user?.role !== "admin") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 pt-32 text-center">
+        <p className="font-mono text-xs uppercase tracking-[0.3em] text-red-400">Accès refusé</p>
+        <h1 className="font-display text-2xl font-bold uppercase tracking-wide">
+          Réservé au commandement
+        </h1>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Seuls les administrateurs peuvent créer des scénarios. Contactez le commandement si vous
+          pensez qu&apos;il s&apos;agit d&apos;une erreur.
+        </p>
+      </div>
+    );
+  }
 
   const previewScenario: Scenario = {
     id: "preview",

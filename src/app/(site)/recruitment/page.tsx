@@ -23,7 +23,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "sonner";
 import { SPECIALTY_LABELS, Specialty } from "@/lib/types";
+import { submitApplication } from "@/lib/actions/recruitment-actions";
 
 const CONDITIONS = [
   { icon: ShieldCheck, title: "Sérieux & assiduité", desc: "Participation régulière aux entraînements et opérations planifiées." },
@@ -42,9 +44,27 @@ export default function RecruitmentPage() {
   const [motivation, setMotivation] = useState("");
   const [specialty, setSpecialty] = useState<Specialty>("assaut");
 
-  function handleSubmit(e: React.FormEvent) {
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await submitApplication({
+        callsign,
+        age: Number(age),
+        experience,
+        availability,
+        hasMic,
+        motivation,
+        specialty,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erreur lors de l'envoi de la candidature.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -137,8 +157,8 @@ export default function RecruitmentPage() {
                   <Textarea id="motivation" rows={4} required value={motivation} onChange={(e) => setMotivation(e.target.value)} placeholder="Pourquoi souhaitez-vous rejoindre TEAM X ?" />
                 </div>
 
-                <Button type="submit" size="lg" variant="amber" className="w-full sm:w-auto">
-                  <Send className="h-4 w-4" /> Envoyer ma candidature
+                <Button type="submit" size="lg" variant="amber" className="w-full sm:w-auto" disabled={submitting}>
+                  <Send className="h-4 w-4" /> {submitting ? "Envoi en cours..." : "Envoyer ma candidature"}
                 </Button>
               </motion.form>
             ) : (

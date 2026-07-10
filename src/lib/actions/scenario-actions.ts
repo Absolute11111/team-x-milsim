@@ -10,6 +10,14 @@ import {
   ScenarioType,
 } from "@/lib/types";
 
+async function requireAdmin() {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "admin") {
+    throw new Error("Seuls les administrateurs peuvent gérer les scénarios.");
+  }
+  return session;
+}
+
 export interface CreateScenarioInput {
   name: string;
   type: ScenarioType;
@@ -28,8 +36,7 @@ export interface CreateScenarioInput {
 }
 
 export async function createScenario(input: CreateScenarioInput) {
-  const session = await auth();
-  if (!session?.user) throw new Error("Non authentifié.");
+  const session = await requireAdmin();
   if (!input.name.trim()) throw new Error("Le nom du scénario est requis.");
 
   await prisma.scenario.create({
@@ -45,8 +52,7 @@ export async function createScenario(input: CreateScenarioInput) {
 }
 
 export async function duplicateScenario(id: string) {
-  const session = await auth();
-  if (!session?.user) throw new Error("Non authentifié.");
+  const session = await requireAdmin();
 
   const original = await prisma.scenario.findUnique({ where: { id } });
   if (!original) throw new Error("Scénario introuvable.");
@@ -77,8 +83,7 @@ export async function duplicateScenario(id: string) {
 }
 
 export async function setScenarioStatus(id: string, status: ScenarioStatus) {
-  const session = await auth();
-  if (!session?.user) throw new Error("Non authentifié.");
+  await requireAdmin();
 
   await prisma.scenario.update({ where: { id }, data: { status } });
   revalidatePath("/scenarios");

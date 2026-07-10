@@ -19,17 +19,23 @@ import {
 } from "@/components/ui/select";
 import { signIn } from "next-auth/react";
 import { registerUser } from "@/lib/actions/auth-actions";
-import { ROLE_LABELS, SPECIALTY_LABELS, Role, Specialty } from "@/lib/types";
+import { SPECIALTY_LABELS, Specialty } from "@/lib/types";
 import { SQUADS } from "@/lib/mock-data";
 
 type Stage = "boot" | "form" | "auth" | "denied";
+type RegisterRole = "recrue" | "operateur";
+
+const REGISTER_ROLE_LABELS: Record<RegisterRole, string> = {
+  recrue: "Recrue",
+  operateur: "Opérateur",
+};
 
 export default function RegisterPage() {
   const [stage, setStage] = useState<Stage>("boot");
   const [callsign, setCallsign] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("recrue");
+  const [role, setRole] = useState<RegisterRole>("recrue");
   const [specialty, setSpecialty] = useState<Specialty>("assaut");
   const [squad, setSquad] = useState(SQUADS[0]);
   const [error, setError] = useState("");
@@ -121,11 +127,11 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Rôle demandé</Label>
-                <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+                <Label>Statut initial</Label>
+                <Select value={role} onValueChange={(v) => setRole(v as RegisterRole)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                    {Object.entries(REGISTER_ROLE_LABELS).map(([value, label]) => (
                       <SelectItem key={value} value={value}>{label}</SelectItem>
                     ))}
                   </SelectContent>
@@ -155,6 +161,11 @@ export default function RegisterPage() {
                 </SelectContent>
               </Select>
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              Les rôles Officier et Commandant s&apos;obtiennent sur demande auprès du commandement,
+              depuis les réglages de votre compte, une fois inscrit.
+            </p>
 
             {error && (
               <div className="flex items-center gap-2 border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">

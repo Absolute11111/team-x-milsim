@@ -72,6 +72,12 @@ enum EventType {
   reunion
 }
 
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+}
+
 model User {
   id             String    @id @default(cuid())
   callsign       String    @unique
@@ -84,10 +90,46 @@ model User {
   missionsPlayed Int       @default(0)
   hoursTrained   Int       @default(0)
   bio            String?
+  isSuperAdmin   Boolean   @default(false)
+  banned         Boolean   @default(false)
+  bannedAt       DateTime?
+  banReason      String?
   createdAt      DateTime  @default(now())
 
-  scenarios      Scenario[]
-  confirmations  MissionConfirmation[]
+  scenarios             Scenario[]
+  confirmations         MissionConfirmation[]
+  roleRequests          RoleRequest[]             @relation("RoleRequestUser")
+  reviewedRoleRequests  RoleRequest[]             @relation("RoleRequestReviewer")
+  reviewedApplications  RecruitmentApplication[]  @relation("ApplicationReviewer")
+}
+
+model RoleRequest {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation("RoleRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  requestedRole Role
+  message       String?      @db.Text
+  status        ReviewStatus @default(pending)
+  createdAt     DateTime     @default(now())
+  reviewedAt    DateTime?
+  reviewedById  String?
+  reviewedBy    User?        @relation("RoleRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+}
+
+model RecruitmentApplication {
+  id           String       @id @default(cuid())
+  callsign     String
+  age          Int
+  experience   String       @db.Text
+  availability String
+  hasMic       Boolean
+  motivation   String       @db.Text
+  specialty    Specialty
+  status       ReviewStatus @default(pending)
+  createdAt    DateTime     @default(now())
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?        @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 }
 
 model Mission {

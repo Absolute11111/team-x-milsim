@@ -7,6 +7,7 @@ declare module "next-auth" {
     role: string;
     squad: string;
     specialty: string;
+    isSuperAdmin: boolean;
   }
 
   interface Session {
@@ -16,6 +17,7 @@ declare module "next-auth" {
       role: string;
       squad: string;
       specialty: string;
+      isSuperAdmin: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -27,5 +29,6 @@ declare module "next-auth/jwt" {
     role?: string;
     squad?: string;
     specialty?: string;
+    isSuperAdmin?: boolean;
   }
 }

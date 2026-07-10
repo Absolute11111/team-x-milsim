@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Menu, X, Shield, ChevronDown, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, X, Shield, ChevronDown, LogOut, LayoutDashboard, Settings, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession, signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -103,6 +103,14 @@ export function Navbar() {
                 <DropdownMenuItem onClick={() => router.push("/dashboard")}>
                   <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/dashboard/settings")}>
+                  <Settings className="mr-2 h-4 w-4" /> Réglages
+                </DropdownMenuItem>
+                {user.role === "admin" && (
+                  <DropdownMenuItem onClick={() => router.push("/dashboard/admin")}>
+                    <ShieldAlert className="mr-2 h-4 w-4" /> Administration
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onClick={() => {
                     signOut({ redirect: false }).then(() => router.push("/"));
@@ -161,6 +169,22 @@ export function Navbar() {
                   >
                     Dashboard ({user.callsign})
                   </Link>
+                  <Link
+                    href="/dashboard/settings"
+                    className="px-2 py-2 font-mono text-sm uppercase tracking-widest text-foreground/70"
+                    onClick={() => setOpen(false)}
+                  >
+                    Réglages
+                  </Link>
+                  {user.role === "admin" && (
+                    <Link
+                      href="/dashboard/admin"
+                      className="px-2 py-2 font-mono text-sm uppercase tracking-widest text-amber"
+                      onClick={() => setOpen(false)}
+                    >
+                      Administration
+                    </Link>
+                  )}
                   <Button variant="outline" size="sm" onClick={() => { signOut({ redirect: false }).then(() => router.push("/")); setOpen(false); }}>
                     Déconnexion
                   </Button>

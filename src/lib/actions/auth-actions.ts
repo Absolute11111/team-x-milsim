@@ -2,13 +2,15 @@
 
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { Role, Specialty } from "@/lib/types";
+import { Specialty } from "@/lib/types";
+
+type RegisterRole = "recrue" | "operateur";
 
 export async function registerUser(data: {
   callsign: string;
   email: string;
   password: string;
-  role: Role;
+  role: RegisterRole;
   specialty: Specialty;
   squad: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -17,6 +19,9 @@ export async function registerUser(data: {
 
   if (!callsign || !email || data.password.length < 6) {
     return { ok: false, error: "Champs invalides. Le mot de passe doit contenir au moins 6 caractères." };
+  }
+  if (data.role !== "recrue" && data.role !== "operateur") {
+    return { ok: false, error: "Rôle invalide." };
   }
 
   const existing = await prisma.user.findFirst({

@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Eye, Pencil, Copy, Archive, Plus, MoreVertical } from "lucide-react";
 import { duplicateScenario, setScenarioStatus } from "@/lib/actions/scenario-actions";
@@ -34,6 +35,8 @@ import { Badge } from "@/components/ui/badge";
 
 export function ScenariosBrowser({ scenarios }: { scenarios: Scenario[] }) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === "admin";
   const [, startTransition] = useTransition();
   const [typeFilter, setTypeFilter] = useState<ScenarioType | "all">("all");
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | "all">("all");
@@ -82,11 +85,13 @@ export function ScenariosBrowser({ scenarios }: { scenarios: Scenario[] }) {
             title="Bibliothèque de scénarios"
             description="Explorez les scénarios conçus par le commandement de TEAM X. Filtrez par type, difficulté et statut."
           />
-          <Button variant="amber" asChild>
-            <Link href="/scenarios/create">
-              <Plus className="h-4 w-4" /> Nouveau scénario
-            </Link>
-          </Button>
+          {isAdmin && (
+            <Button variant="amber" asChild>
+              <Link href="/scenarios/create">
+                <Plus className="h-4 w-4" /> Nouveau scénario
+              </Link>
+            </Button>
+          )}
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -124,36 +129,44 @@ export function ScenariosBrowser({ scenarios }: { scenarios: Scenario[] }) {
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((scenario, i) => (
             <div key={scenario.id} className="relative">
-              <ScenarioCard scenario={scenario} index={i} />
-              <div className="absolute right-3 top-3 z-10">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="flex h-8 w-8 items-center justify-center border border-white/20 bg-black/60 text-foreground backdrop-blur-sm hover:border-olive-400/50">
-                      <MoreVertical className="h-4 w-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setPreview(scenario)}>
-                      <Eye className="mr-2 h-4 w-4" /> Voir
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() =>
-                        toast("Édition simulée", {
-                          description: "L'édition complète serait disponible avec un backend connecté.",
-                        })
-                      }
-                    >
-                      <Pencil className="mr-2 h-4 w-4" /> Modifier
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDuplicate(scenario.id)}>
-                      <Copy className="mr-2 h-4 w-4" /> Dupliquer
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleArchive(scenario.id)}>
-                      <Archive className="mr-2 h-4 w-4" /> Archiver
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              {isAdmin ? (
+                <>
+                  <ScenarioCard scenario={scenario} index={i} />
+                  <div className="absolute right-3 top-3 z-10">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="flex h-8 w-8 items-center justify-center border border-white/20 bg-black/60 text-foreground backdrop-blur-sm hover:border-olive-400/50">
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setPreview(scenario)}>
+                          <Eye className="mr-2 h-4 w-4" /> Voir
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() =>
+                            toast("Édition simulée", {
+                              description: "L'édition complète serait disponible avec un backend connecté.",
+                            })
+                          }
+                        >
+                          <Pencil className="mr-2 h-4 w-4" /> Modifier
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDuplicate(scenario.id)}>
+                          <Copy className="mr-2 h-4 w-4" /> Dupliquer
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleArchive(scenario.id)}>
+                          <Archive className="mr-2 h-4 w-4" /> Archiver
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </>
+              ) : (
+                <button className="block w-full text-left" onClick={() => setPreview(scenario)}>
+                  <ScenarioCard scenario={scenario} index={i} />
+                </button>
+              )}
             </div>
           ))}
         </div>

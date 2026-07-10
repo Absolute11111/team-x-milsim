@@ -21,6 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email: email.toLowerCase() },
         });
         if (!account) return null;
+        if (account.banned) return null;
 
         const valid = await bcrypt.compare(password, account.passwordHash);
         if (!valid) return null;
@@ -32,6 +33,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: account.role,
           squad: account.squad,
           specialty: account.specialty,
+          isSuperAdmin: account.isSuperAdmin,
         };
       },
     }),
